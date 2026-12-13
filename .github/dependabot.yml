@@ -1,0 +1,16 @@
+# Written by StoneSongInn/workflows (tools/sync.py); change org.toml there.
+# New releases wait a week, in case one is bad. Our own workflows don't.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+      exclude: ["StoneSongInn/*"]
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]

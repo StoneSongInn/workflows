@@ -1,0 +1,45 @@
+# Reusable: checks the repository against the organization's standards, with
+# tools/check.py from the same commit of this repository the caller pinned.
+# It uses only actions/* actions and Python's standard library.
+name: Standards
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  standards:
+    name: standards
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: repo
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: standards
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Check the repository
+        env:
+          REPO: ${{ github.repository }}
+        run: python3 standards/tools/check.py repo --repo "$REPO"
+      - name: Check the pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          REPO: ${{ github.repository }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          python3 standards/tools/check.py pr --repo "$REPO" \
+            --title "$TITLE" --base "$BASE" --head "$HEAD" --head-repo "$HEAD_REPO"

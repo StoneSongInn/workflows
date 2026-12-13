@@ -1,0 +1,46 @@
+# Checks for every pull request and push. The branch rules require only
+# "CI passed", so jobs can be added here without changing any settings.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main] # and develop, if this repository has it
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  standards:
+    uses: StoneSongInn/workflows/.github/workflows/standards.yml@PINNED
+
+  # Set the toolchains the Makefile needs: go-version-file, node, python, uv.
+  test:
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@PINNED
+    with:
+      targets: lint test
+
+  # Add go: true or python-requirements: to check those dependencies too.
+  security:
+    permissions:
+      contents: read
+      security-events: write
+    uses: StoneSongInn/workflows/.github/workflows/security.yml@PINNED
+
+  # Keep every job above in "needs": one left out can fail unnoticed.
+  passed:
+    name: CI passed
+    if: ${{ always() }}
+    needs: [standards, test, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          OK: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+        run: test "$OK" = true

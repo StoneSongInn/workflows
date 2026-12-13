@@ -1,0 +1,115 @@
+# Reusable: publishes a GitHub release for the tag that was pushed. Call it
+# from a workflow that runs on "v*" tags, granting contents: write.
+#
+#   check    the tag is X.Y.Z, on main, and matches VERSION and CHANGELOG.md
+#   build    make lint test dist (or the targets you name), read-only
+#   publish  creates the release with everything in dist/ and SHA256SUMS
+#
+# The build never holds the token that can write. See standards/packaging.md.
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      title:
+        description: Project name used in the release title, such as "Tome".
+        type: string
+        required: true
+      targets:
+        description: Make targets that test and build the release.
+        type: string
+        default: lint test dist
+      assets:
+        description: False for a release with no files attached.
+        type: boolean
+        default: true
+      go-version-file:
+        type: string
+        default: ""
+      node:
+        type: string
+        default: ""
+      python:
+        type: string
+        default: ""
+      uv:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: repo
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: standards
+      - name: The tag is on main
+        run: git -C repo merge-base --is-ancestor HEAD origin/main
+      - name: The version matches, and the changelog has notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python3 standards/tools/check.py release repo --tag "$TAG" --notes notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: notes.md
+          if-no-files-found: error
+
+  build:
+    name: build
+    needs: check
+    uses: ./.github/workflows/make.yml
+    with:
+      targets: ${{ inputs.targets }}
+      go-version-file: ${{ inputs.go-version-file }}
+      node: ${{ inputs.node }}
+      python: ${{ inputs.python }}
+      uv: ${{ inputs.uv }}
+      artifact-name: ${{ inputs.assets && 'release-assets' || '' }}
+      timeout-minutes: 30
+
+  publish:
+    name: publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # creates the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ inputs.assets }}
+        with:
+          name: release-assets
+          path: assets
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          args=(--repo "$REPO" --verify-tag --title "$TITLE $TAG")
+          # No changelog: let GitHub write the notes from the pull requests.
+          if [ -s notes.md ]; then args+=(--notes-file notes.md); else args+=(--generate-notes); fi
+          if [ -d assets ]; then
+            (cd assets && find . -type f -printf '%P\0' | sort -z | xargs -0 sha256sum > ../SHA256SUMS)
+            mapfile -d '' files < <(find assets -type f -print0)
+            args+=("${files[@]}" SHA256SUMS)
+          fi
+          gh release create "$TAG" "${args[@]}"

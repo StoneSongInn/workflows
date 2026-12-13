@@ -1,0 +1,17 @@
+# Pushing a tag like v1.2.0 tests, builds and publishes a GitHub release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    permissions:
+      contents: write # creates the release
+    uses: StoneSongInn/workflows/.github/workflows/release.yml@PINNED
+    with:
+      title: PROJECT NAME

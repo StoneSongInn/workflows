@@ -1,0 +1,5 @@
+rules:
+  # GitHub documents $/ for actions, but only ./ for calling a reusable
+  # workflow from a job, which is the only way it's used here.
+  self-repository:
+    disable: true

@@ -1,0 +1,69 @@
+# Reusable: replaces the GitHub wiki with pages kept in the repository. Call
+# it on pushes to main, granting contents: write. Edits made on GitHub are
+# overwritten. The wiki needs one page, made by hand, before the first run.
+name: Wiki
+
+on:
+  workflow_call:
+    inputs:
+      path:
+        description: Folder with the finished pages.
+        type: string
+        default: wiki
+      targets:
+        description: Make targets that build that folder. Empty if it's kept as is.
+        type: string
+        default: ""
+      node:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: wiki-publish
+      cancel-in-progress: false
+    permissions:
+      contents: write # pushes to the wiki
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ inputs.node != '' }}
+        with:
+          node-version: ${{ inputs.node }}
+          package-manager-cache: false
+      - name: Build
+        if: ${{ inputs.targets != '' }}
+        env:
+          TARGETS: ${{ inputs.targets }}
+        run: |
+          read -ra targets <<< "$TARGETS"
+          make "${targets[@]}"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          PAGES: ${{ inputs.path }}
+        run: |
+          test -f "$PAGES/Home.md" || { echo "::error::$PAGES has no Home.md"; exit 1; }
+          git clone -q --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.wiki.git" "$RUNNER_TEMP/wiki"
+          rsync -a --delete --exclude .git "$PAGES/" "$RUNNER_TEMP/wiki/"
+          cd "$RUNNER_TEMP/wiki"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki is up to date."
+          else
+            git commit -q -m "docs(wiki): sync from ${SHA}"
+            git push -q origin HEAD
+          fi

@@ -1,0 +1,15 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). A change that makes a passing repository fail, or renames an input, is breaking.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-13
+
+### Added
+
+- Reusable workflows: `standards`, `make`, `security`, `release` and `wiki`.
+- `org.toml`, with the settings for the organization and each repository, and `tools/settings.py` to compare and apply them.
+- Shared files, community files and starter workflows, and `tools/sync.py` to copy them.
+- Optional `org.private.toml`, for repositories whose names shouldn't be public.
+- Standards for git, CI, documentation, packaging and settings.

@@ -1,0 +1,21 @@
+# Pushing a tag like v0.2.0 releases this repository, with its own workflow.
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    permissions:
+      contents: write # creates the release
+    uses: ./.github/workflows/release.yml
+    with:
+      title: workflows
+      targets: lint test
+      assets: false
+      python: "3.14"
+      uv: true

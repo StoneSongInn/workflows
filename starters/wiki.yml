@@ -1,0 +1,16 @@
+# Publishes wiki/ to the GitHub wiki after each push to main.
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wiki:
+    permissions:
+      contents: write # pushes to the wiki
+    uses: StoneSongInn/workflows/.github/workflows/wiki.yml@PINNED

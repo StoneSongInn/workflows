@@ -1,0 +1,50 @@
+# CI
+
+## Make is the interface
+
+Every repository has a `Makefile`, and CI only calls its targets, so a check that fails in CI can be run the same way locally.
+
+| Target | What it does | Required |
+|--------|--------------|----------|
+| `make lint` | Formatting, static checks, project policy | yes |
+| `make test` | All tests | yes |
+| `make build` | Builds for local use | if there's something to build |
+| `make dist` | Puts the files to release in `dist/`, and nothing else | if releases have files |
+
+## The reusable workflows
+
+| Workflow | What it does | The calling job must grant |
+|----------|--------------|----------------------------|
+| `standards.yml` | Checks these standards and the pull request title | nothing |
+| `make.yml` | Sets up Go, Node, Python or uv, then runs make targets | nothing |
+| `security.yml` | zizmor, CodeQL, dependency review, govulncheck, pip-audit | `contents: read`, `security-events: write` |
+| `release.yml` | Publishes a GitHub release for a tag | `contents: write` |
+| `wiki.yml` | Publishes pages to the GitHub wiki | `contents: write` |
+
+Each file's `inputs` say what it accepts. To test several versions, put a matrix on the calling job:
+
+```yaml
+  go:
+    strategy:
+      matrix:
+        version: ["1.22", "stable"]
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@<commit> # v0.1.0
+    with:
+      targets: lint-go test-go
+      go: ${{ matrix.version }}
+```
+
+## One required check
+
+Every `ci.yml` ends with a job named **`CI passed`** that needs all the others. It's the only check the branch rules require, so adding or renaming a job never means changing settings. List every job in its `needs`: one that's missing can fail without blocking a merge.
+
+## Rules for workflow files
+
+`standards.yml` enforces these:
+
+- Pin every action and reusable workflow to a full commit SHA, with the version in a comment. Dependabot updates both.
+- Set `permissions` at the top of the file, read-only, and grant more only on the job that needs it.
+- Give every job a `timeout-minutes`.
+- Never use `pull_request_target`.
+
+Also pass `persist-credentials: false` to `actions/checkout`, and pass `${{ }}` values to scripts through `env`, never inside `run`. zizmor checks both.

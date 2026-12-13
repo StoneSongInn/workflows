@@ -1,0 +1,45 @@
+# This repository's own checks, through its own reusable workflows.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  standards:
+    uses: ./.github/workflows/standards.yml
+
+  test:
+    uses: ./.github/workflows/make.yml
+    with:
+      targets: lint test
+      python: "3.14"
+      uv: true
+
+  security:
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/security.yml
+    with:
+      codeql: '["actions", "python"]'
+
+  passed:
+    name: CI passed
+    if: ${{ always() }}
+    needs: [standards, test, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          OK: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+        run: test "$OK" = true
