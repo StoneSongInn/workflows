@@ -14,6 +14,7 @@ How every [StoneSongInn](https://github.com/StoneSongInn) repository is built, c
 | [`community/`](community) | Contributing guide, security policy, issue and pull request templates | `tools/sync.py` copies them to `.github`, and GitHub shows them everywhere |
 | [`starters/`](starters) | Workflow files for a new repository | `tools/sync.py --starter` |
 | [`standards/`](standards) | The standards themselves: [git](standards/git.md), [CI](standards/ci.md), [documentation](standards/documentation.md), [packaging](standards/packaging.md), [settings](standards/settings.md) | People read them; `standards.yml` checks what it can |
+| [`docs/adr/`](docs/adr) | Decisions for the whole organization | Their own ADRs adopt them |
 
 Copies are needed where GitHub can't import: it reads `.editorconfig`, `CODEOWNERS` and Dependabot's settings only from the repository itself. CI fails if a copy drifts.
 
