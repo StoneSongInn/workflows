@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          path: repo
+          path: target
           fetch-depth: 0
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,11 +57,11 @@ jobs:
           ref: ${{ job.workflow_sha }}
           path: standards
       - name: The tag is on main
-        run: git -C repo merge-base --is-ancestor HEAD origin/main
+        run: git -C target merge-base --is-ancestor HEAD origin/main
       - name: The version matches, and the changelog has notes
         env:
           TAG: ${{ github.ref_name }}
-        run: python3 standards/tools/check.py release repo --tag "$TAG" --notes notes.md
+        run: python3 standards/tools/check.py release target --tag "$TAG" --notes notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-notes

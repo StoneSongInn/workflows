@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          path: repo
+          path: target
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -31,7 +31,7 @@ jobs:
       - name: Check the repository
         env:
           REPO: ${{ github.repository }}
-        run: python3 standards/tools/check.py repo --repo "$REPO"
+        run: python3 standards/tools/check.py repo target --repo "$REPO"
       - name: Check the pull request
         if: ${{ github.event_name == 'pull_request' }}
         env:
