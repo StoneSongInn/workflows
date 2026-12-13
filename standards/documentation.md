@@ -28,6 +28,12 @@ In this order: the name as the only top-level heading, one sentence on what it i
 - Update documentation in the same pull request as the behavior.
 - CI checks relative links in Markdown files, except in wiki pages.
 
+## Decision records
+
+An ADR in `docs/adr/` records one decision that's hard to reverse: its status and date, then Context, Decision and Consequences. Number them in order. To change a decision, write a new ADR and link it from the old one.
+
+Decisions for the whole organization are in this repository's [`docs/adr/`](../docs/adr). Every repository that keeps ADRs has one adopting [ADR-0001](../docs/adr/0001-shared-workflows.md), the shared workflows. It names the workflows the repository uses and any it leaves out.
+
 ## Changelog
 
 Follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): an `## [Unreleased]` section at the top, then `## [1.2.0] - 2027-01-31`. Write for the person upgrading. That section becomes the release notes.
