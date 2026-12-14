@@ -81,6 +81,8 @@ community = true
 
 [repos.stonesong-sdk]
 
+[repos.srd-data]
+
 [repos.tome]
 branching = "develop"
 ecosystems = [["pip", "/tests/browser"]]
