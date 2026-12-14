@@ -14,7 +14,7 @@
 | `wiki/` | Users: guides, published by `wiki.yml` | as needed |
 | `CLAUDE.md` | Coding agents: commands and rules, kept short | as needed |
 
-Edit the wiki in the repository, not on GitHub, where changes are overwritten. Documentation that spans projects and isn't public goes in the private documentation repository.
+Edit the wiki in the repository, not on GitHub, where changes are overwritten.
 
 `CONTRIBUTING.md`, `SECURITY.md`, and the issue and pull request templates come from the `.github` repository when a project has none of its own.
 
