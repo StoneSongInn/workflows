@@ -2,7 +2,7 @@
 
 How every [StoneSongInn](https://github.com/StoneSongInn) repository is built, checked, released, documented and configured.
 
-**Status:** early. Repositories are moving to it one at a time.
+**Status:** early, and used by every repository with code in it.
 
 ## What's here
 
