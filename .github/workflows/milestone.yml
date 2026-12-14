@@ -1,7 +1,7 @@
 # Reusable: starts a milestone from the standard template, with an issue for
 # each task (tools/triage.py). See standards/planning.md. The calling job must
 # grant
-#   permissions: {contents: read, issues: write, pull-requests: write}
+#   permissions: {contents: read, issues: write}
 name: Milestone
 
 on:
@@ -35,7 +35,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-      pull-requests: write # it finishes with a triage
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,6 +49,4 @@ jobs:
           OUTCOME: ${{ inputs.outcome }}
           TASKS: ${{ inputs.tasks }}
           DUE: ${{ inputs.due }}
-        run: |
-          python3 tools/triage.py milestone "$REPO" --name="$NAME" --outcome="$OUTCOME" --tasks="$TASKS" --due="$DUE"
-          python3 tools/triage.py run "$REPO"
+        run: python3 tools/triage.py milestone "$REPO" --name="$NAME" --outcome="$OUTCOME" --tasks="$TASKS" --due="$DUE"

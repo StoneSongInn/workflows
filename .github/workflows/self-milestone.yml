@@ -23,7 +23,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-      pull-requests: write # it finishes with a triage
     uses: ./.github/workflows/milestone.yml
     with:
       name: ${{ inputs.name }}

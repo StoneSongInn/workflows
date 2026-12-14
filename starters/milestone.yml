@@ -23,7 +23,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-      pull-requests: write # it finishes with a triage
     uses: StoneSongInn/workflows/.github/workflows/milestone.yml@PINNED
     with:
       name: ${{ inputs.name }}

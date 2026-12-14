@@ -38,7 +38,9 @@ class GitHub:
         if method != "GET":
             self.writes.append((method, path, body))
             if method == "POST":
-                return {"number": 9}
+                self.made = getattr(self, "made", 8) + 1
+                self.milestones.setdefault(self.made, {})
+                return {"number": self.made}
             if path.endswith("/labels"):
                 self.items[int(parts[1])]["labels"] = [{"name": name} for name in body["labels"]]
             elif parts[0] == "milestones":
@@ -169,7 +171,8 @@ class Run(unittest.TestCase):
         with mock.patch("builtins.print"):
             triage.Triage("o/r", github).milestone("Phone", "It fits.", "2027-01-31", ["One", "Two"])
         self.assertEqual(github.writes[0][2], {"title": "M5 — Phone", "description": "It fits.", "due_on": "2027-01-31T12:00:00Z"})
-        self.assertEqual([(body["title"], body["milestone"]) for _, _, body in github.writes[1:]], [("One", 9), ("Two", 9)])
+        self.assertEqual([(body["title"], body["milestone"]) for _, _, body in github.writes[1:3]], [("One", 9), ("Two", 9)])
+        self.assertEqual(github.writes[3], ("PATCH", "milestones/9", {"description": "It fits.\n\n**Progress:** 0 of 2 done.\n\n**Ready:** #10, #11."}))
         self.assertEqual(triage.needs(triage.TASK_BODY), [])
 
 
