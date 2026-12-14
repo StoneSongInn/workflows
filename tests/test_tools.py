@@ -107,7 +107,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(len(check.check_release(self.root, "1.2.0")[0]), 1)
 
     def test_starters_pass_once_pinned(self):
-        for name in ("ci", "milestone", "release", "triage", "wiki"):
+        for name in ("ci", "compat", "milestone", "release", "triage", "wiki"):
             text = sync.starter(name, "v1.0.0", "b" * 40)
             self.assertNotIn("PINNED", text)
             self.write(f".github/workflows/{name}.yml", text)

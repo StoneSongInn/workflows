@@ -8,7 +8,7 @@ How every [StoneSongInn](https://github.com/StoneSongInn) repository is built, c
 
 | Path | What it is | How repositories get it |
 |------|------------|-------------------------|
-| [`.github/workflows/`](.github/workflows) | Reusable CI, security, release, wiki, triage and milestone workflows | `uses:` in their own short workflow files |
+| [`.github/workflows/`](.github/workflows) | Reusable CI, security, compatibility, release, wiki, triage and milestone workflows | `uses:` in their own short workflow files |
 | [`org.toml`](org.toml) | Organization and repository settings, branch rules included | `tools/settings.py apply` |
 | [`files/`](files) | `.editorconfig`, `.gitattributes`, `CODEOWNERS`, release note groups | `tools/sync.py` copies them |
 | [`community/`](community) | Contributing guide, security policy, issue and pull request templates | `tools/sync.py` copies them to `.github`, and GitHub shows them everywhere |

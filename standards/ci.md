@@ -20,6 +20,7 @@ Every repository has a `Makefile`, and CI only calls its targets, so a check tha
 | `security.yml` | zizmor, CodeQL, dependency review, govulncheck, pip-audit | `contents: read`, `security-events: write` |
 | `release.yml` | Publishes a GitHub release for a tag | `contents: write` |
 | `wiki.yml` | Publishes pages to the GitHub wiki | `contents: write` |
+| `compat.yml` | Compares the repository with another project, and keeps an issue about it | `contents: read`, `issues: write` |
 | `triage.yml` | Labels, links and fills in issues, pull requests and milestones ([planning](planning.md)) | `contents: read`, `issues: write`, `pull-requests: write` |
 | `milestone.yml` | Starts a milestone and its issues | `contents: read`, `issues: write` |
 
@@ -39,6 +40,18 @@ Each file's `inputs` say what it accepts. To test several versions, put a matrix
 ## One required check
 
 Every `ci.yml` ends with a job named **`CI passed`** that needs all the others. It's the only check the branch rules require, so adding or renaming a job never means changing settings. List every job in its `needs`: one that's missing can fail without blocking a merge.
+
+## Staying compatible with another project
+
+A repository that repeats another's rules or reads its files can drift from it without any of its own checks failing. The repository that would have to change does the comparing:
+
+- **`make compat`** compares them and fails if they don't agree. If it writes Markdown to the file that `$COMPAT_REPORT` names, that becomes the issue's text. It says which version it compared with.
+- **On pull requests,** run it against a fixed version of the other project, through `make.yml`, so that a change over there can't fail a pull request here.
+- **Every night,** `compat.yml` runs it against the other project's newest code. It opens one issue if they don't agree, updates it each night, and closes it when they do. `tools/sync.py --starter compat` adds it.
+
+Issues and logs in a public repository are public, so compare with made-up data only.
+
+If both projects follow the same rules, test cases that both run on their own pull requests find the problem sooner. Use `compat` for what can't be shared that way, such as a file format.
 
 ## Rules for workflow files
 
