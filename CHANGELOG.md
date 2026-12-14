@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Added
 
 - Reusable `compat` workflow, which checks every night that a repository still agrees with another project, and keeps one issue about it. A starter for it.
