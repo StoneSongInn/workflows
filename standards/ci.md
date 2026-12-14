@@ -20,6 +20,8 @@ Every repository has a `Makefile`, and CI only calls its targets, so a check tha
 | `security.yml` | zizmor, CodeQL, dependency review, govulncheck, pip-audit | `contents: read`, `security-events: write` |
 | `release.yml` | Publishes a GitHub release for a tag | `contents: write` |
 | `wiki.yml` | Publishes pages to the GitHub wiki | `contents: write` |
+| `triage.yml` | Labels, links and fills in issues, pull requests and milestones ([planning](planning.md)) | `contents: read`, `issues: write`, `pull-requests: write` |
+| `milestone.yml` | Starts a milestone and its issues | the same |
 
 Each file's `inputs` say what it accepts. To test several versions, put a matrix on the calling job:
 

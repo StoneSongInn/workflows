@@ -3,7 +3,7 @@
 Thanks for helping. This guide covers every StoneSongInn project that doesn't have its own; where a project does, follow that one.
 
 1. **Open an issue first** for anything bigger than a small fix, so we can agree on the approach before you spend time on it.
-2. **Branch** from `main`, or from `develop` if the repository has one. Name the branch for the change: `feat/dice-keep-drop`, `fix/rest-button`.
+2. **Branch** from `main`, or from `develop` if the repository has one. Name the branch for the change: `feat/dice-keep-drop`, or `feat/12-dice-keep-drop` if it's for issue 12.
 3. **Run `make lint test`** before you push. CI runs the same commands.
 4. **Open a pull request** titled as a [Conventional Commit](https://www.conventionalcommits.org/): `feat(dice): add exploding dice`. Pull requests are squashed, so the title becomes the commit.
 

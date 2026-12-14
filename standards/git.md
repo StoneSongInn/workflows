@@ -9,7 +9,7 @@
 
 Choose `develop` only when pushing to `main` publishes something. Nobody pushes to `main` or `develop` directly.
 
-Name branches `type/short-description`, with the same types as commits: `feat/dice-keep-drop`.
+Name branches `type/short-description`, with the same types as commits: `feat/dice-keep-drop`. If there's an issue, start with its number, `feat/12-dice-keep-drop`, and the pull request is [linked to it](planning.md).
 
 ## Commits and pull request titles
 

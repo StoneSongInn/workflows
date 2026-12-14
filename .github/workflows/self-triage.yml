@@ -1,0 +1,26 @@
+# Labels, links and fills in issues, pull requests and milestones.
+name: Triage
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened, assigned, milestoned, demilestoned]
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+  schedule:
+    - cron: "17 6 * * *" # daily, for pull requests from forks and Dependabot
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: triage
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/triage.yml

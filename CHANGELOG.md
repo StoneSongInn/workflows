@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **Breaking:** a shared `.github/release.yml`, which groups generated release notes. Run `tools/sync.py` when updating.
+- Templates for tasks and new milestones, and shared labels.
+- Reusable `triage` and `milestone` workflows, which fill in issues, pull requests and milestones, and starters for both.
 - ADR-0001: every repository uses the shared workflows, which count as first-party code.
 - `settings.py` notices when the dependency graph is off, and checks GitHub again after applying.
 - srd-data is one of the repositories.

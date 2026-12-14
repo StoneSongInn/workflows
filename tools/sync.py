@@ -3,7 +3,7 @@
 
     python3 tools/sync.py ../tome                      # update the shared files
     python3 tools/sync.py ../tome --check              # only list what differs
-    python3 tools/sync.py ../tome --starter ci release # add starter workflows too
+    python3 tools/sync.py ../tome --starter ci triage  # add starter workflows too
 
 The repository is named after the folder; pass --name if they differ. Starter
 workflows (starters/) are pinned to this repository's latest release tag and
@@ -57,7 +57,7 @@ def main() -> int:
     parser.add_argument("target", type=pathlib.Path)
     parser.add_argument("--name", help="repository name in org.toml")
     parser.add_argument("--check", action="store_true", help="change nothing; exit 1 if a file differs")
-    parser.add_argument("--starter", nargs="+", default=[], choices=["ci", "release", "wiki"])
+    parser.add_argument("--starter", nargs="+", default=[], choices=["ci", "milestone", "release", "triage", "wiki"])
     args = parser.parse_args()
 
     target = args.target.resolve()
