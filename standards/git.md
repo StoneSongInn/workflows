@@ -22,6 +22,8 @@ type(scope): summary in the imperative, no period
 - **Types:** `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`. Add `!` before the colon for a breaking change.
 - **Scope** is optional, lowercase, and up to each repository.
 
+If that check fails, fix the title, then choose **Re-run jobs**. In a private repository, close and reopen the pull request instead.
+
 Commits inside a pull request can say anything. The exception to squashing is `develop` into `main`, which is a merge commit so the branches stay related. Title it like a release: `chore(release): 1.2.0`.
 
 Keep a pull request to one change. Commit with your GitHub no-reply address if you don't want your email in public history.
