@@ -1,0 +1,122 @@
+# Reusable: checks that the calling repository still agrees with another
+# project, and keeps one issue about it: opened when they stop agreeing,
+# updated while they don't, and closed when they do again (tools/compat.py).
+# Call it on a schedule. See standards/ci.md. The calling job must grant
+#   permissions: {contents: read, issues: write}
+#
+# The comparison runs the caller's code and the other project's, so its job
+# has a read-only token. The job that can write runs neither, and only reads
+# the report.
+name: Compatibility
+
+on:
+  workflow_call:
+    inputs:
+      upstream:
+        description: The project compared with, such as Tome. It identifies the issue, so keep it the same.
+        type: string
+        required: true
+      target:
+        description: >-
+          Make target that compares them, and fails if they don't agree. It can
+          write a Markdown report to the file that $COMPAT_REPORT names.
+        type: string
+        default: compat
+      go-version-file:
+        description: File to read the Go version from, such as go.mod. Empty for no Go.
+        type: string
+        default: ""
+      node:
+        description: Node version, such as "24" or "lts/*". Empty for no Node.
+        type: string
+        default: ""
+      python:
+        description: Python version, such as "3.14". Empty for the runner's own.
+        type: string
+        default: ""
+      timeout-minutes:
+        type: number
+        default: 15
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: compare
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    env:
+      GOTOOLCHAIN: local
+    outputs:
+      agrees: ${{ steps.compare.outputs.agrees }}
+      report: ${{ steps.compare.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: ${{ inputs.go-version-file != '' }}
+        with:
+          go-version-file: ${{ inputs.go-version-file }}
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ inputs.node != '' }}
+        with:
+          node-version: ${{ inputs.node }}
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ inputs.python != '' }}
+        with:
+          python-version: ${{ inputs.python }}
+      # A setup step that fails, such as a download, fails the run without an
+      # issue: it says nothing about whether the projects agree.
+      - name: Compare
+        id: compare
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target }}
+          COMPAT_REPORT: ${{ runner.temp }}/compat-report.md
+        run: |
+          log="$RUNNER_TEMP/compat.log"
+          agrees=true
+          make "$TARGET" 2>&1 | tee "$log" || agrees=false
+          if [ ! -s "$COMPAT_REPORT" ] && [ "$agrees" = false ]; then
+            { echo "The check stopped without a report. Its last lines:"; echo; tail -n 30 "$log" | sed 's/^/    /'; } > "$COMPAT_REPORT"
+          fi
+          touch "$COMPAT_REPORT"
+          cat "$COMPAT_REPORT" >> "$GITHUB_STEP_SUMMARY"
+          end="end-$(openssl rand -hex 16)"
+          {
+            echo "agrees=$agrees"
+            echo "report<<$end"
+            head -c 40000 "$COMPAT_REPORT"
+            echo
+            echo "$end"
+          } >> "$GITHUB_OUTPUT"
+
+  issue:
+    name: issue
+    needs: compare
+    # Never from a pull request, whose changes aren't the repository's yet.
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          UPSTREAM: ${{ inputs.upstream }}
+          AGREES: ${{ needs.compare.outputs.agrees }}
+          REPORT: ${{ needs.compare.outputs.report }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 tools/compat.py "$REPO" --upstream="$UPSTREAM" --agrees="$AGREES" --run-url="$RUN_URL"

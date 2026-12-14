@@ -57,7 +57,7 @@ def main() -> int:
     parser.add_argument("target", type=pathlib.Path)
     parser.add_argument("--name", help="repository name in org.toml")
     parser.add_argument("--check", action="store_true", help="change nothing; exit 1 if a file differs")
-    parser.add_argument("--starter", nargs="+", default=[], choices=["ci", "release", "wiki"])
+    parser.add_argument("--starter", nargs="+", default=[], choices=["ci", "compat", "release", "wiki"])
     args = parser.parse_args()
 
     target = args.target.resolve()
