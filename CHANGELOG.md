@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `settings.py` notices when the dependency graph is off, and checks GitHub again after applying.
 - srd-data is one of the repositories.
 
+### Fixed
+
+- Re-running the standards check after correcting a pull request's title uses the new title.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added
