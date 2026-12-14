@@ -13,6 +13,7 @@ MANAGED = {
     ".editorconfig": "files/editorconfig",
     ".gitattributes": "files/gitattributes",
     ".github/CODEOWNERS": "files/CODEOWNERS",
+    ".github/release.yml": "files/release.yml",
 }
 
 DEPENDABOT = ".github/dependabot.yml"

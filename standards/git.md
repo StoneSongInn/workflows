@@ -9,7 +9,7 @@
 
 Choose `develop` only when pushing to `main` publishes something. Nobody pushes to `main` or `develop` directly.
 
-Name branches `type/short-description`, with the same types as commits: `feat/dice-keep-drop`.
+Name branches `type/short-description`, with the same types as commits: `feat/dice-keep-drop`. If there's an issue, start with its number, `feat/12-dice-keep-drop`, and the pull request is [linked to it](planning.md).
 
 ## Commits and pull request titles
 
@@ -21,6 +21,8 @@ type(scope): summary in the imperative, no period
 
 - **Types:** `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`. Add `!` before the colon for a breaking change.
 - **Scope** is optional, lowercase, and up to each repository.
+
+If that check fails, fix the title, then choose **Re-run jobs**. In a private repository, close and reopen the pull request instead.
 
 Commits inside a pull request can say anything. The exception to squashing is `develop` into `main`, which is a merge commit so the branches stay related. Title it like a release: `chore(release): 1.2.0`.
 

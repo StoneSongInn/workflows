@@ -7,9 +7,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Reusable `compat` workflow, which checks every night that a repository still agrees with another project, and keeps one issue about it. A starter for it.
+
+## [0.2.0] - 2026-12-13
+
+### Added
+
+- **Breaking:** a shared `.github/release.yml`, which groups generated release notes. Run `tools/sync.py` when updating.
+- Templates for tasks and new milestones, and shared labels.
+- Reusable `triage` and `milestone` workflows, which fill in issues, pull requests and milestones, and starters for both.
 - ADR-0001: every repository uses the shared workflows, which count as first-party code.
 - `settings.py` notices when the dependency graph is off, and checks GitHub again after applying.
 - srd-data is one of the repositories.
+
+### Fixed
+
+- Re-running the standards check after correcting a pull request's title uses the new title.
 
 ## [0.1.0] - 2026-12-13
 

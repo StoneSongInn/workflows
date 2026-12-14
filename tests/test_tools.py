@@ -107,7 +107,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(len(check.check_release(self.root, "1.2.0")[0]), 1)
 
     def test_starters_pass_once_pinned(self):
-        for name in ("ci", "compat", "release", "wiki"):
+        for name in ("ci", "compat", "milestone", "release", "triage", "wiki"):
             text = sync.starter(name, "v1.0.0", "b" * 40)
             self.assertNotIn("PINNED", text)
             self.write(f".github/workflows/{name}.yml", text)
@@ -116,6 +116,8 @@ class Checks(unittest.TestCase):
 
 class FakeGitHub:
     """Answers like the API for one repository, and remembers what's written."""
+
+    labels = ()
 
     def __init__(self, ci=PASSED, visibility="public", rulesets=(), rulesets_status=0, on=()):
         self.on = on  # switches that are on, by the last part of their path
@@ -132,6 +134,8 @@ class FakeGitHub:
             return [{"id": n, "name": r["name"]} for n, r in enumerate(self.rulesets)]
         if "/rulesets/" in path:
             return self.rulesets[int(path.rsplit("/", 1)[1])]
+        if "/labels?" in path:
+            return self.labels
         if path.count("/") == 2:
             return {"visibility": self.visibility}
         if "actions/permissions" in path:
@@ -179,6 +183,12 @@ class Settings(unittest.TestCase):
         self.assertEqual(alerts(["vulnerability-alerts"]), ["turn on vulnerability_alerts and the dependency graph"])
         self.assertEqual(alerts([]), ["turn on vulnerability_alerts and the dependency graph"])
         self.assertEqual(alerts(["vulnerability-alerts", "sbom"]), [])
+
+    def test_labels_are_created_or_corrected(self):
+        github = FakeGitHub()
+        github.labels = [{"name": "Bug", "color": "000000"}, {"name": "theirs", "color": "ffffff"}, {"name": "blocked", **ORG["labels"]["blocked"]}]
+        changes = {c.path.split("/labels")[1]: c.method for c in settings.plan_repository(ORG, "stonesong-sdk", github).changes if "/labels" in c.path}
+        self.assertEqual(changes, {"": "POST", "/Bug": "PATCH"})
 
     def test_settled_waits_for_github_to_catch_up(self):
         stale, waited = settings.Plan([settings.Change("x", "PUT", "x")]), []

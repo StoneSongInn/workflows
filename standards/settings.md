@@ -19,6 +19,7 @@ It runs on an owner's computer with their `gh` login. CI can't apply settings, b
 | Release tags | Can't be moved or deleted |
 | Actions | Read-only token by default, can't approve pull requests, actions must be pinned to a commit |
 | Security | Dependabot alerts and fixes, private vulnerability reports, secret scanning with push protection |
+| Labels | The shared ones exist, with the same color and meaning; others are left alone |
 | Organization | Members can read; only owners create repositories |
 
 ## Why no approvals are required
@@ -36,5 +37,5 @@ Admins can still bypass the branch rules on a pull request, for emergencies.
 ## Adding a repository
 
 1. Add `[repos.name]` to `org.toml`, with only what differs from the defaults. This repository is public, so a private one goes in `org.private.toml` instead. Git ignores that file, so keep a backup; in CI, the repository is checked against the defaults.
-2. Run `python3 tools/sync.py ../name --starter ci`, adjust `ci.yml`, and merge it there.
+2. Run `python3 tools/sync.py ../name --starter ci triage milestone`, adjust `ci.yml`, and merge it there.
 3. Run `python3 tools/settings.py apply name`. The branch rules wait until `ci.yml` is on `main`, because requiring a check that never runs would block every pull request.

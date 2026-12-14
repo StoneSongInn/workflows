@@ -32,14 +32,20 @@ jobs:
         env:
           REPO: ${{ github.repository }}
         run: python3 standards/tools/check.py repo target --repo "$REPO"
+      # The title is read now, so that "Re-run jobs" works after fixing it: a
+      # re-run gets the event's old title. In a private repository this token
+      # can't read pull requests, and the event's title is used.
       - name: Check the pull request
         if: ${{ github.event_name == 'pull_request' }}
         env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
-          TITLE: ${{ github.event.pull_request.title }}
+          EVENT_TITLE: ${{ github.event.pull_request.title }}
           BASE: ${{ github.base_ref }}
           HEAD: ${{ github.head_ref }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
+          title=$(gh api "repos/$REPO/pulls/$NUMBER" --jq .title 2>/dev/null) || title=$EVENT_TITLE
           python3 standards/tools/check.py pr --repo "$REPO" \
-            --title "$TITLE" --base "$BASE" --head "$HEAD" --head-repo "$HEAD_REPO"
+            --title "$title" --base "$BASE" --head "$HEAD" --head-repo "$HEAD_REPO"
