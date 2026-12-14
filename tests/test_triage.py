@@ -13,11 +13,11 @@ TEMPLATE = (config.ROOT / "community/.github/pull_request_template.md").read_tex
 COMMITS = ["feat: add dice\n\nThey roll, says @someone.\n\nCo-Authored-By: X <x@example.com>"]
 
 
-def issue(number, body="", state="open", milestone=None, labels=(), assignees=(), association="OWNER", **more):
+def issue(number, body="", state="open", milestone=None, labels=(), assignees=(), author="andy", **more):
     return {
-        "number": number, "title": f"Task {number}", "body": body, "state": state, "author_association": association,
+        "number": number, "title": f"Task {number}", "body": body, "state": state,
         "milestone": milestone, "labels": [{"name": name} for name in labels], "assignees": [{"login": name} for name in assignees],
-        "user": {"login": "andy", "type": "User"}, **more,
+        "user": {"login": author, "type": "User"}, **more,
     }
 
 
@@ -51,6 +51,8 @@ class GitHub:
                 if "milestone" in body:
                     item["milestone"] = self.milestones[body["milestone"]]
             return None
+        if parts[0] == "collaborators":
+            return {"permission": "admin" if parts[1] == "andy" else "read"}
         if path == "issues":
             found = list(self.items.values())
             if "milestone=" in query:
@@ -130,7 +132,7 @@ class Run(unittest.TestCase):
         self.assertEqual(labels(run(github).items[2]), {"mine"})
 
     def test_outsiders_issues_need_triage_until_planned(self):
-        github = run(GitHub([issue(1, association="NONE")]))
+        github = run(GitHub([issue(1, author="stranger")]))
         self.assertEqual(labels(github.items[1]), {"needs triage"})
         github.items[1]["assignees"] = [{"login": "andy"}]
         self.assertEqual(labels(run(github).items[1]), set())
@@ -147,7 +149,7 @@ class Run(unittest.TestCase):
         self.assertEqual(run(github).writes, [])  # a second run has nothing to do
 
     def test_a_fork_cannot_link_issues_by_branch_name_or_be_assigned(self):
-        github = run(GitHub([issue(12), pull(20, "feat: add dice", "", association="NONE")], branch="feat/12-dice", repo="stranger/r"))
+        github = run(GitHub([issue(12), pull(20, "feat: add dice", "", author="stranger")], branch="feat/12-dice", repo="stranger/r"))
         self.assertNotIn("Closes", github.items[20]["body"])
         self.assertEqual(github.items[20]["assignees"] + github.items[12]["assignees"], [])
 

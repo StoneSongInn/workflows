@@ -41,7 +41,7 @@ Triage ends each open milestone's description with its progress: what's done, wh
 |-------|--------------------|
 | `enhancement`, `bug`, `documentation`, `maintenance`, `breaking` | a pull request's title says so |
 | `blocked` | an issue needs another that's still open |
-| `needs triage` | someone outside the organization opened the issue, and it has no milestone or assignee yet |
+| `needs triage` | someone who can't write to the repository opened the issue, and it has no milestone or assignee yet |
 
 They're defined in [`org.toml`](../org.toml). Repositories can have others.
 

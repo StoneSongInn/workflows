@@ -29,7 +29,7 @@ TYPE_LABELS = {
     "docs": "documentation",
     **dict.fromkeys(("test", "refactor", "perf", "build", "ci", "chore", "revert"), "maintenance"),
 }
-INSIDERS = {"OWNER", "MEMBER", "COLLABORATOR"}
+CAN_WRITE = {"admin", "maintain", "write"}
 
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)", re.IGNORECASE)
@@ -120,6 +120,7 @@ class Triage:
         self.base, self.call, self.dry_run = f"repos/{repo}", call, dry_run
         self.repo, self.failed = repo, False
         self.states: dict[int, str | None] = {}
+        self.insiders: dict[str, bool] = {}
 
     def pages(self, path: str) -> list[dict]:
         found: list[dict] = []
@@ -151,6 +152,26 @@ class Triage:
                 self.states[number] = None
         return self.states[number]
 
+    def insider(self, item: dict) -> bool:
+        """Whether a person who can write to the repository opened it.
+
+        Not author_association: it hides private organization membership from
+        the token workflows have, so a maintainer can look like a stranger.
+        """
+        user = item["user"]
+        if user["type"] == "Bot":
+            return False
+        login = user["login"]
+        if login not in self.insiders:
+            try:
+                permission = self.call("GET", f"{self.base}/collaborators/{login}/permission")["permission"]
+            except ApiError as error:
+                if error.status != 404:
+                    raise
+                permission = "none"
+            self.insiders[login] = permission in CAN_WRITE
+        return self.insiders[login]
+
     def set_labels(self, item: dict, want: set[str], managed: set[str]) -> None:
         """Make the managed labels exactly ``want``, and leave the others."""
         have = {label["name"] for label in item["labels"]}
@@ -181,14 +202,14 @@ class Triage:
 
         linked = [issues[n] for n in closes(body) if n in issues]
         update: dict[str, Any] = {}
-        if not item["assignees"] and not bot and item["author_association"] in INSIDERS:
+        if not item["assignees"] and self.insider(item):
             update["assignees"] = [item["user"]["login"]]
         milestone = next((issue["milestone"] for issue in linked if issue["milestone"]), None)
         if not item["milestone"] and milestone:
             update["milestone"] = milestone["number"]
         if update:
             self.change(f"#{number}: set {update}", "PATCH", f"issues/{number}", update)
-        if item["author_association"] in INSIDERS and not bot:
+        if self.insider(item):
             for issue in linked:
                 if not issue["assignees"]:
                     self.change(f"#{issue['number']}: assign the author of #{number}", "PATCH", f"issues/{issue['number']}", {"assignees": [item["user"]["login"]]})
@@ -202,8 +223,8 @@ class Triage:
         for number, issue in issues.items():
             blocked[number] = [n for n in needs(issue["body"]) if n != number and self.state(n) == "open"]
             want = {"blocked"} if blocked[number] else set()
-            outsider = issue["author_association"] not in INSIDERS and issue["user"]["type"] != "Bot"
-            if outsider and not issue["milestone"] and not issue["assignees"]:
+            unplanned = not issue["milestone"] and not issue["assignees"]
+            if unplanned and issue["user"]["type"] != "Bot" and not self.insider(issue):
                 want.add("needs triage")
             self.set_labels(issue, want, {"blocked", "needs triage"})
 

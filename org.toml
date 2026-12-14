@@ -81,7 +81,7 @@ documentation = { color = "0075ca", description = "Improvements or additions to 
 maintenance = { color = "cfd3d7", description = "Tests, CI, builds and tidying up" } # *
 breaking = { color = "b60205", description = "Users have to change something" } # *
 blocked = { color = "fbca04", description = "Waiting for an issue it needs" } # *
-"needs triage" = { color = "ededed", description = "New, from outside the organization" } # *
+"needs triage" = { color = "ededed", description = "New, from someone outside the project" } # *
 
 # ---------------------------------------------------------------- repositories
 # Public ones only, because this file is public. Private repositories go in
