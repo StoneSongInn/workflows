@@ -252,9 +252,15 @@ class Triage:
         if self.dry_run:
             return
         number = self.call("POST", f"{self.base}/milestones", body)["number"]
+        created = []
         for task in tasks:
-            self.call("POST", f"{self.base}/issues", {"title": task, "milestone": number, "body": TASK_BODY})
-            print(f"  created task {task!r}")
+            made = self.call("POST", f"{self.base}/issues", {"title": task, "milestone": number, "body": TASK_BODY})
+            created.append({"number": made["number"], "state": "open"})
+            print(f"  created #{made['number']} {task!r}")
+        if created:
+            # Not worked out by run(): GitHub's lists can miss an issue just made.
+            description = f"{outcome}\n\n{progress(created, {})}"
+            self.call("PATCH", f"{self.base}/milestones/{number}", {"description": description})
 
 
 TASK_BODY = """\
