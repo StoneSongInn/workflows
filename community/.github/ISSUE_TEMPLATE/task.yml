@@ -1,0 +1,23 @@
+name: Task
+description: A planned piece of work, small enough for one pull request
+body:
+  - type: input
+    id: needs
+    attributes:
+      label: Needs
+      description: Issues that have to be done first. This one is labelled "blocked" until they are.
+      placeholder: "#8 and #9"
+  - type: textarea
+    id: add
+    attributes:
+      label: What to add
+      description: The result, and any decisions already made. Say what's left out, too.
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests
+      description: How we'll know it works, including what should fail.
+    validations:
+      required: true

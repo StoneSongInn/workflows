@@ -21,6 +21,7 @@ import json
 import subprocess
 import sys
 import time
+import urllib.parse
 from typing import Any
 
 import check
@@ -178,6 +179,17 @@ def plan_rulesets(plan: Plan, repo: dict, base: str, call) -> None:
     plan.notes += [f"ruleset {name!r} is not in org.toml; left alone" for name in live]
 
 
+def plan_labels(plan: Plan, labels: dict, base: str, call) -> None:
+    """Create or correct the shared labels. Any others are left alone."""
+    live = {label["name"].lower(): label for label in call("GET", f"{base}/labels?per_page=100")}
+    for name, want in labels.items():
+        have = live.get(name.lower())
+        if have is None:
+            plan.changes.append(Change(f"create label {name!r}", "POST", f"{base}/labels", {"name": name, **want}))
+        elif any(have.get(key) != value for key, value in want.items()):
+            plan.changes.append(Change(f"correct label {name!r}", "PATCH", f"{base}/labels/{urllib.parse.quote(have['name'])}", want))
+
+
 def switch(call, path: str) -> bool:
     """The state of a setting GitHub reports by status code or {"enabled": ...}."""
     try:
@@ -235,6 +247,7 @@ def plan_repository(org: dict, name: str, call=api) -> Plan:
         if switch(call, f"{base}/{path}") != security[key]:
             plan.changes.append(Change(f"turn {'on' if security[key] else 'off'} {key}", "PUT" if security[key] else "DELETE", f"{base}/{path}"))
 
+    plan_labels(plan, org["labels"], base, call)
     plan_rulesets(plan, repo, base, call)
     return plan
 

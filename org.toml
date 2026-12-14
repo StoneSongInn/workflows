@@ -70,6 +70,19 @@ resolve_threads = true
 # Release tags can't be moved or deleted.
 tags = ["refs/tags/v*", "refs/tags/*/v*"]
 
+# ---------------------------------------------------------------------- labels
+
+# In every repository. Other labels are left alone. The triage workflow sets
+# the ones marked *; the rest are for people.
+[labels]
+enhancement = { color = "a2eeef", description = "New feature or request" } # *
+bug = { color = "d73a4a", description = "Something isn't working" } # *
+documentation = { color = "0075ca", description = "Improvements or additions to documentation" } # *
+maintenance = { color = "cfd3d7", description = "Tests, CI, builds and tidying up" } # *
+breaking = { color = "b60205", description = "Users have to change something" } # *
+blocked = { color = "fbca04", description = "Waiting for an issue it needs" } # *
+"needs triage" = { color = "ededed", description = "New, from outside the organization" } # *
+
 # ---------------------------------------------------------------- repositories
 # Public ones only, because this file is public. Private repositories go in
 # org.private.toml, in the same form, which git ignores.

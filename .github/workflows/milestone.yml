@@ -1,0 +1,55 @@
+# Reusable: starts a milestone from the standard template, with an issue for
+# each task (tools/triage.py). See standards/planning.md. The calling job must
+# grant
+#   permissions: {contents: read, issues: write, pull-requests: write}
+name: Milestone
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        description: Short name. The number (M5) is added.
+        type: string
+        required: true
+      outcome:
+        description: What works when it's done.
+        type: string
+        required: true
+      tasks:
+        description: Issue titles, separated by semicolons.
+        type: string
+        default: ""
+      due:
+        description: Due date, YYYY-MM-DD.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  milestone:
+    name: milestone
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write # it finishes with a triage
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+      - name: Create it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NAME: ${{ inputs.name }}
+          OUTCOME: ${{ inputs.outcome }}
+          TASKS: ${{ inputs.tasks }}
+          DUE: ${{ inputs.due }}
+        run: |
+          python3 tools/triage.py milestone "$REPO" --name="$NAME" --outcome="$OUTCOME" --tasks="$TASKS" --due="$DUE"
+          python3 tools/triage.py run "$REPO"

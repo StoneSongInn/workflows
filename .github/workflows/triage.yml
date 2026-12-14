@@ -1,0 +1,39 @@
+# Reusable: labels issues and pull requests, fills in empty descriptions, links
+# them to issues and milestones, and keeps milestone progress up to date, with
+# tools/triage.py. See standards/planning.md. The calling job must grant
+#   permissions: {contents: read, issues: write, pull-requests: write}
+#
+# It holds a token that can write, so it never checks out the caller's code.
+name: Triage
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  triage:
+    name: triage
+    # Pull requests from forks and Dependabot get a read-only token. The
+    # caller's daily run handles those.
+    if: >-
+      ${{ github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+      - name: Triage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 tools/triage.py run "$REPO"
