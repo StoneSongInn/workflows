@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - ADR-0001: every repository uses the shared workflows, which count as first-party code.
+- `settings.py` notices when the dependency graph is off, and checks GitHub again after applying.
 
 ## [0.1.0] - 2026-12-13
 

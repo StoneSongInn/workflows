@@ -20,6 +20,7 @@ import dataclasses
 import json
 import subprocess
 import sys
+import time
 from typing import Any
 
 import check
@@ -225,6 +226,11 @@ def plan_repository(org: dict, name: str, call=api) -> Plan:
         if want != have:
             summary = "; ".join(f"{key}: {have[key]['status']} -> {want[key]['status']}" for key in keys if want[key] != have[key])
             plan.changes.append(Change(summary, "PATCH", base, {"security_and_analysis": want}))
+    # GitHub can report alerts as on while the dependency graph they need is off.
+    # Turning alerts on again turns the graph on.
+    if security["vulnerability_alerts"] and not switch(call, f"{base}/dependency-graph/sbom"):
+        plan.changes.append(Change("turn on vulnerability_alerts and the dependency graph", "PUT", f"{base}/vulnerability-alerts"))
+        switches = switches[1:]
     for key, path in switches:
         if switch(call, f"{base}/{path}") != security[key]:
             plan.changes.append(Change(f"turn {'on' if security[key] else 'off'} {key}", "PUT" if security[key] else "DELETE", f"{base}/{path}"))
@@ -256,6 +262,17 @@ def apply(plan: Plan, call=api) -> bool:
     return worked
 
 
+def settled(replan, waits=(0, 5, 15, 30), sleep=time.sleep) -> Plan:
+    """Plan again until nothing is left to change: GitHub can take a moment to
+    report what was just applied. Returns the last plan."""
+    for wait in waits:
+        sleep(wait)
+        plan = replan()
+        if not plan.changes:
+            break
+    return plan
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["plan", "apply"])
@@ -275,17 +292,29 @@ def main() -> int:
     plans = []
     try:
         if args.org or everything:
-            plans.append((f"{org['owner']} (organization)", plan_organization(org)))
+            plans.append((f"{org['owner']} (organization)", lambda: plan_organization(org)))
         for name in org["repos"] if everything else args.repos:
-            plans.append((name, plan_repository(org, name)))
+            plans.append((name, lambda name=name: plan_repository(org, name)))
+        plans = [(title, replan, replan()) for title, replan in plans]
     except ApiError as error:
         sys.exit(f"error: {error}")
 
     worked = True
-    for title, plan in plans:
+    for title, replan, plan in plans:
         show(title, plan)
-        if args.command == "apply":
-            worked = apply(plan) and worked
+        if args.command != "apply" or not plan.changes:
+            continue
+        if not apply(plan):
+            worked = False
+            continue
+        try:
+            left = settled(replan).changes
+        except ApiError as error:
+            sys.exit(f"error: applied, but checking again failed: {error}")
+        for change in left:
+            print(f"  NOT YET  {change.summary}")
+        print("  some changes don't show on GitHub yet; plan again later" if left else "  checked: GitHub shows every change")
+        worked = worked and not left
     return 0 if worked else 1
 
 

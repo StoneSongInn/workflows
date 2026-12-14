@@ -117,7 +117,8 @@ class Checks(unittest.TestCase):
 class FakeGitHub:
     """Answers like the API for one repository, and remembers what's written."""
 
-    def __init__(self, ci=PASSED, visibility="public", rulesets=(), rulesets_status=0):
+    def __init__(self, ci=PASSED, visibility="public", rulesets=(), rulesets_status=0, on=()):
+        self.on = on  # switches that are on, by the last part of their path
         self.ci, self.visibility, self.rulesets, self.status = ci, visibility, list(rulesets), rulesets_status
 
     def __call__(self, method, path, body=None):
@@ -135,6 +136,8 @@ class FakeGitHub:
             return {"visibility": self.visibility}
         if "actions/permissions" in path:
             return {}
+        if path.rsplit("/", 1)[1] in self.on:
+            return None
         raise settings.ApiError(404, "off")
 
 
@@ -168,6 +171,21 @@ class Settings(unittest.TestCase):
         self.assertNotIn("secret_scanning", text)
         self.assertNotIn("private_vulnerability", text)
         self.assertEqual(self.rules(plan), [])
+
+    def test_dependency_graph_off_is_noticed_even_when_alerts_look_on(self):
+        def alerts(on):
+            return [c.summary for c in self.plan(on=on).changes if c.path.endswith("/vulnerability-alerts")]
+
+        self.assertEqual(alerts(["vulnerability-alerts"]), ["turn on vulnerability_alerts and the dependency graph"])
+        self.assertEqual(alerts([]), ["turn on vulnerability_alerts and the dependency graph"])
+        self.assertEqual(alerts(["vulnerability-alerts", "sbom"]), [])
+
+    def test_settled_waits_for_github_to_catch_up(self):
+        stale, waited = settings.Plan([settings.Change("x", "PUT", "x")]), []
+        plans = iter([stale, settings.Plan()])
+        self.assertEqual(settings.settled(lambda: next(plans), sleep=waited.append).changes, [])
+        self.assertEqual(waited, [0, 5])
+        self.assertEqual(settings.settled(lambda: stale, sleep=waited.append), stale)
 
     def test_develop_squashes_and_main_merges(self):
         methods = {r["name"]: r["rules"][2]["parameters"]["allowed_merge_methods"] for r in settings.rulesets(config.repository(ORG, "tome"))[:2]}
