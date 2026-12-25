@@ -1,0 +1,51 @@
+# Reusable: turns on auto-merge for Dependabot pull requests that update only
+# patch and minor versions, with tools/automerge.py. They merge once the check
+# the branch rules require passes; anything bigger waits for a person. The
+# calling job must grant
+#   permissions: {contents: write, pull-requests: write}
+#
+# Auto-merge needs branch rules that require a check, so private repositories
+# on GitHub Free can't use this. A merge it makes doesn't start the caller's
+# push workflows, because GitHub doesn't let its token's pushes start runs.
+#
+# It holds a token that can write, so it never checks out the caller's code.
+name: Auto-merge
+
+on:
+  workflow_call:
+    inputs:
+      update-types:
+        description: Update types that may merge themselves, separated by spaces.
+        type: string
+        default: semver-patch semver-minor
+
+permissions:
+  contents: read
+
+jobs:
+  automerge:
+    name: auto-merge
+    # Only pull requests Dependabot opened. github.actor can't be trusted for
+    # this, and tools/automerge.py also checks that Dependabot wrote the commit.
+    if: >-
+      ${{ github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # merges
+      pull-requests: write # turns on auto-merge
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+      - name: Auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          UPDATE_TYPES: ${{ inputs.update-types }}
+        run: python3 tools/automerge.py "$REPO" "$NUMBER" --allow "$UPDATE_TYPES"

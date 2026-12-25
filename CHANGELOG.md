@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Reusable `automerge` workflow, which lets Dependabot's patch and minor updates merge themselves once CI passes, and a starter for it.
+- The `ci` starter also runs every week, so code nobody changes is still tested and scanned. Existing repositories add the `schedule` themselves.
+
 ## [0.3.0] - 2026-12-13
 
 ### Added

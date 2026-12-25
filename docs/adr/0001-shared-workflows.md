@@ -19,8 +19,8 @@ apart. Some repositories also limit which third-party code they run
   doesn't exclude them.
 - What they run still counts. A repository that limits third-party tools uses
   only the workflows that keep to its limits.
-- `make.yml`, `standards.yml`, `release.yml`, `wiki.yml`, `triage.yml` and
-  `milestone.yml` use only `actions/*` actions, so every repository can use them. `make.yml` and `release.yml`
+- `make.yml`, `standards.yml`, `release.yml`, `wiki.yml`, `triage.yml`,
+  `milestone.yml` and `automerge.yml` use only `actions/*` actions, so every repository can use them. `make.yml` and `release.yml`
   install uv only when asked to. Other third-party tools belong in `security.yml`.
 - Callers pin a full commit SHA, as for any other action.
 - Every repository that keeps ADRs has one adopting this decision, which names
