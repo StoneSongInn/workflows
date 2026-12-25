@@ -23,6 +23,7 @@ Every repository has a `Makefile`, and CI only calls its targets, so a check tha
 | `compat.yml` | Compares the repository with another project, and keeps an issue about it | `contents: read`, `issues: write` |
 | `triage.yml` | Labels, links and fills in issues, pull requests and milestones ([planning](planning.md)) | `contents: read`, `issues: write`, `pull-requests: write` |
 | `milestone.yml` | Starts a milestone and its issues | `contents: read`, `issues: write` |
+| `automerge.yml` | Lets Dependabot's patch and minor updates merge themselves once CI passes | `contents: write`, `pull-requests: write` |
 
 Each file's `inputs` say what it accepts. To test several versions, put a matrix on the calling job:
 
@@ -40,6 +41,12 @@ Each file's `inputs` say what it accepts. To test several versions, put a matrix
 ## One required check
 
 Every `ci.yml` ends with a job named **`CI passed`** that needs all the others. It's the only check the branch rules require, so adding or renaming a job never means changing settings. List every job in its `needs`: one that's missing can fail without blocking a merge.
+
+## Keeping up without anyone watching
+
+- **Every week,** `ci.yml` also runs on a schedule, so a repository nobody has changed is still built, tested and scanned with the newest CodeQL queries. GitHub emails whoever last changed the schedule when it fails. Scheduled runs use the default branch only.
+- **Dependabot's pull requests** merge themselves when every dependency they update is a patch or minor version, and CI passes. A major version, or a pull request anyone else has pushed to, waits for a person. `tools/sync.py --starter automerge` adds it. It needs branch rules that require a check, so private repositories on GitHub Free leave it out.
+- A merge made this way doesn't start the push workflows, because GitHub doesn't let its own token start runs. CI already passed on the pull request, and the weekly run covers the default branch.
 
 ## Staying compatible with another project
 
